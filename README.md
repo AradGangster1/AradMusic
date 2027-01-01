@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/images/app_icon.jpg" alt="AradMusic Icon" width="120" style="border-radius: 28px;" />
+
 # 🎵 AradMusic
 
 **A modern, Material 3 Expressive music player built with Flutter & Dart.**
