@@ -12,6 +12,7 @@ import '../../settings/presentation/settings_screen.dart';
 import '../data/local_music_scanner.dart';
 import '../models/track.dart';
 import 'track_tile.dart';
+import 'your_mix_hero.dart';
 
 /// Home screen showcasing Material 3 Expressive surfaces and device music scanning.
 class HomeScreen extends StatefulWidget {
@@ -43,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Track> _tracks = const [];
   int _currentIndex = 0;
+  int _selectedTab = 0;
   bool _isPlaying = false;
   bool _isScanning = true;
   bool _hasPermission = true;
@@ -171,6 +173,82 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _shuffleAndPlay() async {
+    if (_tracks.isEmpty) return;
+    final nextIndex = (_currentIndex + 1) % _tracks.length;
+    await _selectTrack(nextIndex);
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          isDarkMode: widget.isDarkMode,
+          onToggleDarkMode: widget.onToggleDarkMode,
+          useDynamicColor: widget.useDynamicColor,
+          onToggleDynamicColor: widget.onToggleDynamicColor,
+          seedColor: widget.seedColor,
+          onSelectSeedColor: widget.onSelectSeedColor,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar(ColorScheme colorScheme, TextTheme textTheme) {
+    return Row(
+      children: [
+        IconButton.filledTonal(
+          tooltip: 'Menu',
+          onPressed: _openSettings,
+          style: IconButton.styleFrom(
+            backgroundColor: colorScheme.surfaceContainerHigh,
+            foregroundColor: colorScheme.onSurface,
+          ),
+          icon: const Icon(Icons.menu_rounded, size: 20),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.play_arrow_rounded, size: 18, color: colorScheme.onSurface),
+              const SizedBox(width: 6),
+              Text(
+                'AradMusic',
+                style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        IconButton.filledTonal(
+          tooltip: 'Refresh Library',
+          onPressed: _isScanning ? null : _scanLibrary,
+          style: IconButton.styleFrom(
+            backgroundColor: colorScheme.surfaceContainerHigh,
+            foregroundColor: colorScheme.onSurface,
+          ),
+          icon: const Icon(Icons.refresh_rounded, size: 20),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        IconButton.filledTonal(
+          tooltip: 'Settings',
+          onPressed: _openSettings,
+          style: IconButton.styleFrom(
+            backgroundColor: colorScheme.surfaceContainerHigh,
+            foregroundColor: colorScheme.onSurface,
+          ),
+          icon: const Icon(Icons.settings_rounded, size: 20),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -182,57 +260,20 @@ class _HomeScreenState extends State<HomeScreen> {
         child: SafeArea(
           bottom: false,
           child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'AradMusic',
-                        style: textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        'Material 3 Expressive · Phase 1',
-                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Refresh Library',
-                  onPressed: _isScanning ? null : _scanLibrary,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                IconButton.filledTonal(
-                  tooltip: 'Settings',
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => SettingsScreen(
-                          isDarkMode: widget.isDarkMode,
-                          onToggleDarkMode: widget.onToggleDarkMode,
-                          useDynamicColor: widget.useDynamicColor,
-                          onToggleDynamicColor: widget.onToggleDynamicColor,
-                          seedColor: widget.seedColor,
-                          onSelectSeedColor: widget.onSelectSeedColor,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.settings_rounded),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              140,
             ),
-            const SizedBox(height: AppSpacing.xl),
+            children: [
+              _buildTopBar(colorScheme, textTheme),
+              const SizedBox(height: AppSpacing.xl),
+              YourMixHero(
+                onShuffle: _shuffleAndPlay,
+                onOpenDailyMix: _tracks.isEmpty ? _scanLibrary : () => _selectTrack(0),
+              ),
+              const SizedBox(height: AppSpacing.lg),
             if (_isScanning)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.xl * 2),
@@ -367,22 +408,49 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       ),
-      bottomNavigationBar: _tracks.isEmpty
-          ? null
-          : Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          0,
-          AppSpacing.md,
-          AppSpacing.md,
-        ),
-        child: MiniPlayer(
-          track: _currentTrack,
-          isPlaying: _isPlaying,
-          onTap: _openNowPlaying,
-          onTogglePlay: _togglePlay,
-          onNext: _nextTrack,
-        ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_tracks.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: MiniPlayer(
+                track: _currentTrack,
+                isPlaying: _isPlaying,
+                onTap: _openNowPlaying,
+                onTogglePlay: _togglePlay,
+                onNext: _nextTrack,
+              ),
+            ),
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: NavigationBar(
+              selectedIndex: _selectedTab,
+              onDestinationSelected: (index) => setState(() => _selectedTab = index),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.search_rounded),
+                  label: 'Search',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.library_music_outlined),
+                  selectedIcon: Icon(Icons.library_music_rounded),
+                  label: 'Library',
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
