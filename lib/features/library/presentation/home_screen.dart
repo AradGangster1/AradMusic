@@ -11,6 +11,8 @@ import '../../player/services/audio_player_service.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../data/local_music_scanner.dart';
 import '../models/track.dart';
+import 'library_tab.dart';
+import 'search_tab.dart';
 import 'track_tile.dart';
 import 'your_mix_hero.dart';
 
@@ -269,6 +271,19 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               _buildTopBar(colorScheme, textTheme),
               const SizedBox(height: AppSpacing.xl),
+              if (_selectedTab == 1)
+                SearchTab(
+                  tracks: _tracks,
+                  currentIndex: _currentIndex,
+                  onSelectTrack: _selectTrack,
+                )
+              else if (_selectedTab == 2)
+                LibraryTab(
+                  tracks: _tracks,
+                  currentIndex: _currentIndex,
+                  onSelectTrack: _selectTrack,
+                )
+              else ...[
               YourMixHero(
                 onShuffle: _shuffleAndPlay,
                 onOpenDailyMix: _tracks.isEmpty ? _scanLibrary : () => _selectTrack(0),
@@ -404,6 +419,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (i != _tracks.length - 1) const SizedBox(height: 3),
               ],
             ],
+              ],
           ],
         ),
       ),

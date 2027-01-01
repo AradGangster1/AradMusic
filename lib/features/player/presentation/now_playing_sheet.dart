@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/utils/duration_formatter.dart';
+import '../../../shared/widgets/wavy_slider.dart';
 import '../../library/models/track.dart';
 
 /// Expandable Material 3 Expressive now-playing bottom sheet.
@@ -120,8 +121,9 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Slider(
+          WavySlider(
             value: progress,
+            isPlaying: widget.isPlaying,
             onChanged: totalMs > 0
                 ? (value) => widget.onSeek(Duration(milliseconds: (totalMs * value).round()))
                 : null,
