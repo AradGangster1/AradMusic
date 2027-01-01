@@ -1,0 +1,206 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/constants/app_spacing.dart';
+import '../../player/presentation/mini_player.dart';
+import '../../player/presentation/now_playing_sheet.dart';
+import '../data/mock_tracks.dart';
+import '../models/track.dart';
+import 'track_tile.dart';
+
+/// Phase 1 UI shell showcasing Material 3 Expressive surfaces and mock playback state.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<Track> _tracks = List<Track>.of(mockTracks);
+  int _currentIndex = 0;
+  bool _isPlaying = false;
+
+  Track get _currentTrack => _tracks[_currentIndex];
+
+  BorderRadius _segmentedRadius(int index, int count) {
+    const outer = Radius.circular(AppSpacing.cardRadius);
+    const inner = Radius.circular(6);
+    if (count <= 1) return const BorderRadius.all(outer);
+    if (index == 0) return const BorderRadius.vertical(top: outer, bottom: inner);
+    if (index == count - 1) return const BorderRadius.vertical(top: inner, bottom: outer);
+    return const BorderRadius.all(inner);
+  }
+
+  void _selectTrack(int index) {
+    setState(() {
+      _currentIndex = index;
+      _isPlaying = true;
+    });
+  }
+
+  void _togglePlay() => setState(() => _isPlaying = !_isPlaying);
+
+  void _nextTrack() => setState(() => _currentIndex = (_currentIndex + 1) % _tracks.length);
+
+  void _previousTrack() {
+    setState(() => _currentIndex = (_currentIndex - 1 + _tracks.length) % _tracks.length);
+  }
+
+  void _toggleFavorite(int index) {
+    setState(() {
+      final updated = _tracks[index].copyWith(isFavorite: !_tracks[index].isFavorite);
+      _tracks = List<Track>.of(_tracks)..[index] = updated;
+    });
+  }
+
+  void _openNowPlaying() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.sheetRadius)),
+      ),
+      builder: (_) => StatefulBuilder(
+        builder: (context, _) => NowPlayingSheet(
+          track: _currentTrack,
+          isPlaying: _isPlaying,
+          onTogglePlay: _togglePlay,
+          onToggleFavorite: () => _toggleFavorite(_currentIndex),
+          onNext: _nextTrack,
+          onPrevious: _previousTrack,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          children: [
+            Text(
+              'AradMusic',
+              style: textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            Text(
+              'Material 3 Expressive · Phase 1',
+              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            Text(
+              'Quick Picks',
+              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 172,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _tracks.length,
+                separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (context, index) {
+                  final track = _tracks[index];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(AppSpacing.artworkRadius),
+                    onTap: () => _selectTrack(index),
+                    child: Container(
+                      width: 146,
+                      padding: const EdgeInsets.all(AppSpacing.xs + 2),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(AppSpacing.artworkRadius),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Container(
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                                gradient: LinearGradient(
+                                  colors: [
+                                    colorScheme.primaryContainer,
+                                    colorScheme.secondaryContainer,
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.album_rounded,
+                                size: 44,
+                                color: colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            track.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            track.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            Text(
+              'Library',
+              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (var i = 0; i < _tracks.length; i++) ...[
+              TrackTile(
+                track: _tracks[i],
+                isActive: i == _currentIndex,
+                borderRadius: _segmentedRadius(i, _tracks.length),
+                onTap: () => _selectTrack(i),
+              ),
+              if (i != _tracks.length - 1) const SizedBox(height: 3),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        child: MiniPlayer(
+          track: _currentTrack,
+          isPlaying: _isPlaying,
+          onTap: _openNowPlaying,
+          onTogglePlay: _togglePlay,
+          onNext: _nextTrack,
+        ),
+      ),
+    );
+  }
+}
