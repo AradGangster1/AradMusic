@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
 
-/// Material 3 Expressive settings screen for theme, dynamic color, and app info.
+/// Material 3 Expressive settings screen for theme, dynamic color, palette, and app info.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -10,12 +11,16 @@ class SettingsScreen extends StatelessWidget {
     required this.onToggleDarkMode,
     required this.useDynamicColor,
     required this.onToggleDynamicColor,
+    required this.seedColor,
+    required this.onSelectSeedColor,
   });
 
   final bool isDarkMode;
   final ValueChanged<bool> onToggleDarkMode;
   final bool useDynamicColor;
   final ValueChanged<bool> onToggleDynamicColor;
+  final Color seedColor;
+  final ValueChanged<Color> onSelectSeedColor;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +87,34 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           Text(
+            'Color Palette',
+            style: textTheme.titleSmall?.copyWith(
+              color: colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Material(
+            color: colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.md,
+                children: [
+                  for (final preset in AppTheme.palettes)
+                    _PaletteSwatch(
+                      preset: preset,
+                      isSelected: !useDynamicColor && seedColor == preset.color,
+                      onTap: () => onSelectSeedColor(preset.color),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text(
             'About',
             style: textTheme.titleSmall?.copyWith(
               color: colorScheme.primary,
@@ -102,6 +135,50 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PaletteSwatch extends StatelessWidget {
+  const _PaletteSwatch({
+    required this.preset,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final PalettePreset preset;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: preset.name,
+      selected: isSelected,
+      button: true,
+      child: Tooltip(
+        message: preset.name,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 28,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: preset.color,
+              shape: BoxShape.circle,
+              border: isSelected
+                  ? Border.all(color: colorScheme.onSurface, width: 3)
+                  : null,
+            ),
+            child: isSelected
+                ? const Icon(Icons.check_rounded, color: Colors.white, size: 22)
+                : null,
+          ),
+        ),
       ),
     );
   }

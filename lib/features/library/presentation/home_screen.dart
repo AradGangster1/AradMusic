@@ -16,12 +16,16 @@ class HomeScreen extends StatefulWidget {
     required this.onToggleDarkMode,
     required this.useDynamicColor,
     required this.onToggleDynamicColor,
+    required this.seedColor,
+    required this.onSelectSeedColor,
   });
 
   final bool isDarkMode;
   final ValueChanged<bool> onToggleDarkMode;
   final bool useDynamicColor;
   final ValueChanged<bool> onToggleDynamicColor;
+  final Color seedColor;
+  final ValueChanged<Color> onSelectSeedColor;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -129,6 +133,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           onToggleDarkMode: widget.onToggleDarkMode,
                           useDynamicColor: widget.useDynamicColor,
                           onToggleDynamicColor: widget.onToggleDynamicColor,
+                          seedColor: widget.seedColor,
+                          onSelectSeedColor: widget.onSelectSeedColor,
                         ),
                       ),
                     );
