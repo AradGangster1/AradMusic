@@ -28,6 +28,19 @@ subprojects {
             }
         }
         if (project.name == "on_audio_query_android") {
+            if (androidExtension != null) {
+                val setCompileSdk = androidExtension.javaClass.methods.firstOrNull {
+                    it.name == "setCompileSdk" && it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType
+                }
+                val setCompileSdkVersion = androidExtension.javaClass.methods.firstOrNull {
+                    it.name == "compileSdkVersion" && it.parameterTypes.size == 1 && it.parameterTypes[0] == Int::class.javaPrimitiveType
+                }
+                if (setCompileSdk != null) {
+                    setCompileSdk.invoke(androidExtension, 36)
+                } else if (setCompileSdkVersion != null) {
+                    setCompileSdkVersion.invoke(androidExtension, 36)
+                }
+            }
             tasks.matching { it.name.contains("Kotlin") }.configureEach {
                 val compilerOptions = javaClass.methods.firstOrNull { it.name == "getCompilerOptions" }?.invoke(this)
                 if (compilerOptions != null) {
