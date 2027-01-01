@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared spatial rhythm (multiples of 4dp) and expressive corner radii.
 abstract final class AppSpacing {
