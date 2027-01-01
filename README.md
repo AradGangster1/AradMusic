@@ -28,7 +28,7 @@
 | Phase | Milestone | Status |
 | :--- | :--- | :---: |
 | **Phase 0** | Clean Flutter foundation, Material 3 theme & architecture | ✅ Done |
-| **Phase 1** | Expressive UI shell (Home, Mini-Player, Now Playing, mock data) | ✅ Done |
+| **Phase 1** | Expressive UI shell (Home, Mini-Player, Now Playing, Settings, mock data) | ✅ Done |
 | **Phase 2** | Core playback engine (`just_audio` — play, pause, seek) | ⏳ Next |
 | **Phase 3** | Device audio library scanning & permissions | 📋 Planned |
 | **Phase 4** | Background playback & lock-screen media controls | 📋 Planned |

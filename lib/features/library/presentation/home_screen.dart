@@ -3,13 +3,21 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../player/presentation/mini_player.dart';
 import '../../player/presentation/now_playing_sheet.dart';
+import '../../settings/presentation/settings_screen.dart';
 import '../data/mock_tracks.dart';
 import '../models/track.dart';
 import 'track_tile.dart';
 
 /// Phase 1 UI shell showcasing Material 3 Expressive surfaces and mock playback state.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onToggleDarkMode,
+  });
+
+  final bool isDarkMode;
+  final ValueChanged<bool> onToggleDarkMode;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -90,13 +98,38 @@ class _HomeScreenState extends State<HomeScreen> {
             AppSpacing.xl,
           ),
           children: [
-            Text(
-              'AradMusic',
-              style: textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              'Material 3 Expressive · Phase 1',
-              style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'AradMusic',
+                        style: textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        'Material 3 Expressive · Phase 1',
+                        style: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'Settings',
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SettingsScreen(
+                          isDarkMode: widget.isDarkMode,
+                          onToggleDarkMode: widget.onToggleDarkMode,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.settings_rounded),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.xl),
             Text(
