@@ -42,19 +42,19 @@ subprojects {
                 }
             }
             tasks.matching { it.name.contains("Kotlin") }.configureEach {
-                val compilerOptions = javaClass.methods.firstOrNull { it.name == "getCompilerOptions" }?.invoke(this)
-                if (compilerOptions != null) {
-                    val jvmTargetProp = compilerOptions.javaClass.methods.firstOrNull { it.name == "getJvmTarget" }?.invoke(compilerOptions)
-                    val setMethod = jvmTargetProp?.javaClass?.methods?.firstOrNull { it.name == "set" && it.parameterTypes.size == 1 }
-                    val targetClass = try {
-                        Class.forName("org.jetbrains.kotlin.gradle.dsl.JvmTarget")
-                    } catch (_: Throwable) {
-                        null
+                try {
+                    val compilerOptions = javaClass.methods.firstOrNull { it.name == "getCompilerOptions" }?.invoke(this)
+                    val jvmTargetProp = compilerOptions?.javaClass?.methods?.firstOrNull { it.name == "getJvmTarget" }?.invoke(compilerOptions)
+                    val targetClass = Class.forName("org.jetbrains.kotlin.gradle.dsl.JvmTarget")
+                    val jvm11 = targetClass.enumConstants?.firstOrNull { it.toString() == "JVM_11" }
+                    val setMethod = jvmTargetProp?.javaClass?.methods?.firstOrNull {
+                        it.name == "set" && it.parameterTypes.size == 1 && jvm11 != null && it.parameterTypes[0].isAssignableFrom(jvm11.javaClass)
                     }
-                    val jvm11 = targetClass?.enumConstants?.firstOrNull { it.toString() == "JVM_11" }
                     if (setMethod != null && jvm11 != null) {
                         setMethod.invoke(jvmTargetProp, jvm11)
                     }
+                } catch (_: Throwable) {
+                    // Ignore if task does not expose Kotlin compilerOptions.
                 }
             }
         }
