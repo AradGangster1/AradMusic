@@ -27,6 +27,24 @@ subprojects {
                 setNamespace.invoke(androidExtension, fallback)
             }
         }
+        if (project.name == "on_audio_query_android") {
+            tasks.matching { it.name.contains("Kotlin") }.configureEach {
+                val compilerOptions = javaClass.methods.firstOrNull { it.name == "getCompilerOptions" }?.invoke(this)
+                if (compilerOptions != null) {
+                    val jvmTargetProp = compilerOptions.javaClass.methods.firstOrNull { it.name == "getJvmTarget" }?.invoke(compilerOptions)
+                    val setMethod = jvmTargetProp?.javaClass?.methods?.firstOrNull { it.name == "set" && it.parameterTypes.size == 1 }
+                    val targetClass = try {
+                        Class.forName("org.jetbrains.kotlin.gradle.dsl.JvmTarget")
+                    } catch (_: Throwable) {
+                        null
+                    }
+                    val jvm11 = targetClass?.enumConstants?.firstOrNull { it.toString() == "JVM_11" }
+                    if (setMethod != null && jvm11 != null) {
+                        setMethod.invoke(jvmTargetProp, jvm11)
+                    }
+                }
+            }
+        }
     }
 }
 subprojects {
