@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
+import '../../../shared/widgets/living_background.dart';
 import '../../player/presentation/mini_player.dart';
 import '../../player/presentation/now_playing_sheet.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -96,9 +97,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
+      extendBody: true,
+      body: LivingBackground(
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
             AppSpacing.md,
@@ -230,6 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ],
         ),
+      ),
       ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/living_background.dart';
 
 /// Material 3 Expressive settings screen for theme, dynamic color, palette, and app info.
 class SettingsScreen extends StatelessWidget {
@@ -28,11 +29,19 @@ class SettingsScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Settings'),
+        backgroundColor: Colors.transparent,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+      body: LivingBackground(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            MediaQuery.paddingOf(context).top + kToolbarHeight + AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
         children: [
           Text(
             'Appearance',
@@ -135,6 +144,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
