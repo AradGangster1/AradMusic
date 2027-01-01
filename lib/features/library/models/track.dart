@@ -9,6 +9,7 @@ class Track {
     required this.artist,
     required this.album,
     required this.duration,
+    this.uri,
     this.isFavorite = false,
   });
 
@@ -17,6 +18,7 @@ class Track {
   final String artist;
   final String album;
   final Duration duration;
+  final String? uri;
   final bool isFavorite;
 
   Track copyWith({
@@ -25,6 +27,7 @@ class Track {
     String? artist,
     String? album,
     Duration? duration,
+    String? uri,
     bool? isFavorite,
   }) {
     return Track(
@@ -33,6 +36,7 @@ class Track {
       artist: artist ?? this.artist,
       album: album ?? this.album,
       duration: duration ?? this.duration,
+      uri: uri ?? this.uri,
       isFavorite: isFavorite ?? this.isFavorite,
     );
   }

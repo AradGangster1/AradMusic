@@ -5,11 +5,11 @@ import '../../../shared/widgets/living_background.dart';
 import '../../player/presentation/mini_player.dart';
 import '../../player/presentation/now_playing_sheet.dart';
 import '../../settings/presentation/settings_screen.dart';
-import '../data/mock_tracks.dart';
+import '../data/local_music_scanner.dart';
 import '../models/track.dart';
 import 'track_tile.dart';
 
-/// Phase 1 UI shell showcasing Material 3 Expressive surfaces and mock playback state.
+/// Home screen showcasing Material 3 Expressive surfaces and device music scanning.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -33,11 +33,35 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<Track> _tracks = List<Track>.of(mockTracks);
+  final LocalMusicScanner _scanner = LocalMusicScanner();
+  List<Track> _tracks = const [];
   int _currentIndex = 0;
   bool _isPlaying = false;
+  bool _isScanning = true;
+  bool _hasPermission = true;
 
   Track get _currentTrack => _tracks[_currentIndex];
+
+  @override
+  void initState() {
+    super.initState();
+    _scanLibrary();
+  }
+
+  Future<void> _scanLibrary() async {
+    setState(() => _isScanning = true);
+    final result = await _scanner.scanDeviceTracks();
+    if (!mounted) return;
+    setState(() {
+      _hasPermission = result.hasPermission;
+      _tracks = result.tracks;
+      _isScanning = false;
+      if (_currentIndex >= _tracks.length) {
+        _currentIndex = 0;
+        _isPlaying = false;
+      }
+    });
+  }
 
   BorderRadius _segmentedRadius(int index, int count) {
     const outer = Radius.circular(AppSpacing.cardRadius);
@@ -71,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openNowPlaying() {
+    if (_tracks.isEmpty) return;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -127,6 +152,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 IconButton.filledTonal(
+                  tooltip: 'Refresh Library',
+                  onPressed: _isScanning ? null : _scanLibrary,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                IconButton.filledTonal(
                   tooltip: 'Settings',
                   onPressed: () {
                     Navigator.of(context).push(
@@ -147,95 +178,143 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
-            Text(
-              'Quick Picks',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            SizedBox(
-              height: 172,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _tracks.length,
-                separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-                itemBuilder: (context, index) {
-                  final track = _tracks[index];
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(AppSpacing.artworkRadius),
-                    onTap: () => _selectTrack(index),
-                    child: Container(
-                      width: 146,
-                      padding: const EdgeInsets.all(AppSpacing.xs + 2),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainer,
-                        borderRadius: BorderRadius.circular(AppSpacing.artworkRadius),
+            if (_isScanning)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl * 2),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_tracks.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      _hasPermission ? Icons.library_music_rounded : Icons.lock_rounded,
+                      size: 48,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      _hasPermission ? 'Nothing to display' : 'Permission required',
+                      style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      _hasPermission
+                          ? 'No audio files were found on this device.'
+                          : 'Allow audio access to scan music on your device.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Container(
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-                                gradient: LinearGradient(
-                                  colors: [
-                                    colorScheme.primaryContainer,
-                                    colorScheme.secondaryContainer,
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    FilledButton.tonalIcon(
+                      onPressed: _scanLibrary,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Refresh'),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Text(
+                'Quick Picks',
+                style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                height: 172,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _tracks.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+                  itemBuilder: (context, index) {
+                    final track = _tracks[index];
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(AppSpacing.artworkRadius),
+                      onTap: () => _selectTrack(index),
+                      child: Container(
+                        width: 146,
+                        padding: const EdgeInsets.all(AppSpacing.xs + 2),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(AppSpacing.artworkRadius),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Container(
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      colorScheme.primaryContainer,
+                                      colorScheme.secondaryContainer,
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.album_rounded,
+                                  size: 44,
+                                  color: colorScheme.onPrimaryContainer,
                                 ),
                               ),
-                              child: Icon(
-                                Icons.album_rounded,
-                                size: 44,
-                                color: colorScheme.onPrimaryContainer,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              track.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              track.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            track.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            track.artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text(
-              'Library',
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            for (var i = 0; i < _tracks.length; i++) ...[
-              TrackTile(
-                track: _tracks[i],
-                isActive: i == _currentIndex,
-                borderRadius: _segmentedRadius(i, _tracks.length),
-                onTap: () => _selectTrack(i),
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                'Library',
+                style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
-              if (i != _tracks.length - 1) const SizedBox(height: 3),
+              const SizedBox(height: AppSpacing.sm),
+              for (var i = 0; i < _tracks.length; i++) ...[
+                TrackTile(
+                  track: _tracks[i],
+                  isActive: i == _currentIndex,
+                  borderRadius: _segmentedRadius(i, _tracks.length),
+                  onTap: () => _selectTrack(i),
+                ),
+                if (i != _tracks.length - 1) const SizedBox(height: 3),
+              ],
             ],
           ],
         ),
       ),
       ),
-      bottomNavigationBar: Padding(
+      bottomNavigationBar: _tracks.isEmpty
+          ? null
+          : Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
           0,
