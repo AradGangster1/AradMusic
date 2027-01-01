@@ -271,24 +271,45 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               _buildTopBar(colorScheme, textTheme),
               const SizedBox(height: AppSpacing.xl),
-              if (_selectedTab == 1)
-                SearchTab(
-                  tracks: _tracks,
-                  currentIndex: _currentIndex,
-                  onSelectTrack: _selectTrack,
-                )
-              else if (_selectedTab == 2)
-                LibraryTab(
-                  tracks: _tracks,
-                  currentIndex: _currentIndex,
-                  onSelectTrack: _selectTrack,
-                )
-              else ...[
-              YourMixHero(
-                onShuffle: _shuffleAndPlay,
-                onOpenDailyMix: _tracks.isEmpty ? _scanLibrary : () => _selectTrack(0),
-              ),
-              const SizedBox(height: AppSpacing.lg),
+              AnimatedSwitcher(
+                duration: AppSpacing.standardAnim,
+                switchInCurve: AppSpacing.expressiveCurve,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.03),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  );
+                },
+                child: KeyedSubtree(
+                  key: ValueKey<int>(_selectedTab),
+                  child: _selectedTab == 1
+                      ? SearchTab(
+                          tracks: _tracks,
+                          currentIndex: _currentIndex,
+                          onSelectTrack: _selectTrack,
+                        )
+                      : _selectedTab == 2
+                          ? LibraryTab(
+                              tracks: _tracks,
+                              currentIndex: _currentIndex,
+                              onSelectTrack: _selectTrack,
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                YourMixHero(
+                                  onShuffle: _shuffleAndPlay,
+                                  onOpenDailyMix:
+                                      _tracks.isEmpty ? _scanLibrary : () => _selectTrack(0),
+                                ),
+                                const SizedBox(height: AppSpacing.lg),
             if (_isScanning)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.xl * 2),
@@ -419,7 +440,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (i != _tracks.length - 1) const SizedBox(height: 3),
               ],
             ],
-              ],
+                              ],
+                            ),
+                ),
+              ),
           ],
         ),
       ),
