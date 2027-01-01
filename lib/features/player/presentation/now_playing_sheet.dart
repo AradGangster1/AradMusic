@@ -10,6 +10,9 @@ class NowPlayingSheet extends StatefulWidget {
     super.key,
     required this.track,
     required this.isPlaying,
+    required this.position,
+    required this.duration,
+    required this.onSeek,
     required this.onTogglePlay,
     required this.onToggleFavorite,
     required this.onNext,
@@ -18,6 +21,9 @@ class NowPlayingSheet extends StatefulWidget {
 
   final Track track;
   final bool isPlaying;
+  final Duration position;
+  final Duration duration;
+  final ValueChanged<Duration> onSeek;
   final VoidCallback onTogglePlay;
   final VoidCallback onToggleFavorite;
   final VoidCallback onNext;
@@ -28,7 +34,6 @@ class NowPlayingSheet extends StatefulWidget {
 }
 
 class _NowPlayingSheetState extends State<NowPlayingSheet> {
-  double _progress = 0.28;
   bool _shuffleEnabled = false;
   bool _repeatEnabled = false;
 
@@ -36,9 +41,13 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final elapsed = Duration(
-      milliseconds: (widget.track.duration.inMilliseconds * _progress).round(),
-    );
+    final totalMs = widget.duration.inMilliseconds > 0
+        ? widget.duration.inMilliseconds
+        : widget.track.duration.inMilliseconds;
+    final currentMs = widget.position.inMilliseconds.clamp(0, totalMs > 0 ? totalMs : 0);
+    final progress = totalMs > 0 ? (currentMs / totalMs).clamp(0.0, 1.0) : 0.0;
+    final totalDuration = Duration(milliseconds: totalMs);
+    final elapsed = Duration(milliseconds: currentMs);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -112,8 +121,10 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Slider(
-            value: _progress,
-            onChanged: (value) => setState(() => _progress = value),
+            value: progress,
+            onChanged: totalMs > 0
+                ? (value) => widget.onSeek(Duration(milliseconds: (totalMs * value).round()))
+                : null,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -126,7 +137,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
                 ),
               ),
               Text(
-                formatDuration(widget.track.duration),
+                formatDuration(totalDuration),
                 style: textTheme.labelMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   fontFeatures: const [FontFeature.tabularFigures()],

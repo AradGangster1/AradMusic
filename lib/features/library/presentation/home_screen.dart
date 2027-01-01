@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../shared/widgets/living_background.dart';
 import '../../player/presentation/mini_player.dart';
 import '../../player/presentation/now_playing_sheet.dart';
+import '../../player/services/audio_player_service.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../data/local_music_scanner.dart';
 import '../models/track.dart';
@@ -34,18 +38,51 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final LocalMusicScanner _scanner = LocalMusicScanner();
+  final AudioPlayerService _audioService = AudioPlayerService();
+  final List<StreamSubscription<Object?>> _subscriptions = [];
+
   List<Track> _tracks = const [];
   int _currentIndex = 0;
   bool _isPlaying = false;
   bool _isScanning = true;
   bool _hasPermission = true;
+  Duration _position = Duration.zero;
+  Duration _duration = Duration.zero;
 
   Track get _currentTrack => _tracks[_currentIndex];
 
   @override
   void initState() {
     super.initState();
+    _subscriptions.addAll([
+      _audioService.playingStream.listen((playing) {
+        if (!mounted) return;
+        setState(() => _isPlaying = playing);
+      }),
+      _audioService.positionStream.listen((pos) {
+        if (!mounted) return;
+        setState(() => _position = pos);
+      }),
+      _audioService.durationStream.listen((dur) {
+        if (!mounted || dur == null) return;
+        setState(() => _duration = dur);
+      }),
+      _audioService.playerStateStream.listen((state) {
+        if (state.processingState == ProcessingState.completed && _tracks.isNotEmpty) {
+          _nextTrack();
+        }
+      }),
+    ]);
     _scanLibrary();
+  }
+
+  @override
+  void dispose() {
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+    _audioService.dispose();
+    super.dispose();
   }
 
   Future<void> _scanLibrary() async {
@@ -72,19 +109,32 @@ class _HomeScreenState extends State<HomeScreen> {
     return const BorderRadius.all(inner);
   }
 
-  void _selectTrack(int index) {
+  Future<void> _selectTrack(int index) async {
     setState(() {
       _currentIndex = index;
-      _isPlaying = true;
+      _position = Duration.zero;
+      _duration = _tracks[index].duration;
     });
+    await _audioService.playTrack(_tracks[index]);
   }
 
-  void _togglePlay() => setState(() => _isPlaying = !_isPlaying);
+  Future<void> _togglePlay() async {
+    if (_tracks.isEmpty) return;
+    if (_audioService.duration == null) {
+      await _audioService.playTrack(_tracks[_currentIndex]);
+    } else {
+      await _audioService.togglePlay();
+    }
+  }
 
-  void _nextTrack() => setState(() => _currentIndex = (_currentIndex + 1) % _tracks.length);
+  Future<void> _nextTrack() async {
+    if (_tracks.isEmpty) return;
+    await _selectTrack((_currentIndex + 1) % _tracks.length);
+  }
 
-  void _previousTrack() {
-    setState(() => _currentIndex = (_currentIndex - 1 + _tracks.length) % _tracks.length);
+  Future<void> _previousTrack() async {
+    if (_tracks.isEmpty) return;
+    await _selectTrack((_currentIndex - 1 + _tracks.length) % _tracks.length);
   }
 
   void _toggleFavorite(int index) {
@@ -103,10 +153,15 @@ class _HomeScreenState extends State<HomeScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.sheetRadius)),
       ),
-      builder: (_) => StatefulBuilder(
-        builder: (context, _) => NowPlayingSheet(
+      builder: (_) => StreamBuilder<Duration>(
+        stream: _audioService.positionStream,
+        initialData: _position,
+        builder: (context, snapshot) => NowPlayingSheet(
           track: _currentTrack,
           isPlaying: _isPlaying,
+          position: snapshot.data ?? _position,
+          duration: _duration,
+          onSeek: _audioService.seek,
           onTogglePlay: _togglePlay,
           onToggleFavorite: () => _toggleFavorite(_currentIndex),
           onNext: _nextTrack,
