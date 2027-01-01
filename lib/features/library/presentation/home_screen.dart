@@ -14,10 +14,14 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.isDarkMode,
     required this.onToggleDarkMode,
+    required this.useDynamicColor,
+    required this.onToggleDynamicColor,
   });
 
   final bool isDarkMode;
   final ValueChanged<bool> onToggleDarkMode;
+  final bool useDynamicColor;
+  final ValueChanged<bool> onToggleDynamicColor;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -123,6 +127,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         builder: (_) => SettingsScreen(
                           isDarkMode: widget.isDarkMode,
                           onToggleDarkMode: widget.onToggleDarkMode,
+                          useDynamicColor: widget.useDynamicColor,
+                          onToggleDynamicColor: widget.onToggleDynamicColor,
                         ),
                       ),
                     );

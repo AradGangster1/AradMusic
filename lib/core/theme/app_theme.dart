@@ -1,23 +1,25 @@
 import 'package:flutter/material.dart';
 
 /// Material 3 Expressive theme configuration for AradMusic.
-/// Uses tonal surface hierarchy derived from a seed color for both modes.
+/// Accepts an optional wallpaper-derived [ColorScheme] from `dynamic_color`.
 abstract final class AppTheme {
   static const Color defaultSeed = Color(0xFF4C6FFF);
 
-  static ThemeData dark({Color seedColor = defaultSeed}) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: Brightness.dark,
-    );
+  static ThemeData dark({ColorScheme? dynamicScheme, Color seedColor = defaultSeed}) {
+    final colorScheme = dynamicScheme ??
+        ColorScheme.fromSeed(
+          seedColor: seedColor,
+          brightness: Brightness.dark,
+        );
     return _buildTheme(colorScheme);
   }
 
-  static ThemeData light({Color seedColor = defaultSeed}) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: Brightness.light,
-    );
+  static ThemeData light({ColorScheme? dynamicScheme, Color seedColor = defaultSeed}) {
+    final colorScheme = dynamicScheme ??
+        ColorScheme.fromSeed(
+          seedColor: seedColor,
+          brightness: Brightness.light,
+        );
     return _buildTheme(colorScheme);
   }
 

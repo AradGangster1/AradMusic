@@ -1,3 +1,4 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
@@ -14,19 +15,30 @@ class AradMusicApp extends StatefulWidget {
 
 class _AradMusicAppState extends State<AradMusicApp> {
   bool _isDarkMode = true;
+  bool _useDynamicColor = true;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'AradMusic',
-      debugShowCheckedModeBanner: false,
-      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      home: HomeScreen(
-        isDarkMode: _isDarkMode,
-        onToggleDarkMode: (value) => setState(() => _isDarkMode = value),
-      ),
+    return DynamicColorBuilder(
+      builder: (lightDynamic, darkDynamic) {
+        return MaterialApp(
+          title: 'AradMusic',
+          debugShowCheckedModeBanner: false,
+          themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
+          theme: AppTheme.light(
+            dynamicScheme: _useDynamicColor ? lightDynamic : null,
+          ),
+          darkTheme: AppTheme.dark(
+            dynamicScheme: _useDynamicColor ? darkDynamic : null,
+          ),
+          home: HomeScreen(
+            isDarkMode: _isDarkMode,
+            onToggleDarkMode: (value) => setState(() => _isDarkMode = value),
+            useDynamicColor: _useDynamicColor,
+            onToggleDynamicColor: (value) => setState(() => _useDynamicColor = value),
+          ),
+        );
+      },
     );
   }
 }

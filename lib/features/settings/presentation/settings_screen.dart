@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_spacing.dart';
 
-/// Material 3 Expressive settings screen for theme and app info.
+/// Material 3 Expressive settings screen for theme, dynamic color, and app info.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.isDarkMode,
     required this.onToggleDarkMode,
+    required this.useDynamicColor,
+    required this.onToggleDynamicColor,
   });
 
   final bool isDarkMode;
   final ValueChanged<bool> onToggleDarkMode;
+  final bool useDynamicColor;
+  final ValueChanged<bool> onToggleDynamicColor;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Material(
             color: colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppSpacing.cardRadius),
+              bottom: Radius.circular(6),
+            ),
             clipBehavior: Clip.antiAlias,
             child: SwitchListTile(
               secondary: Icon(
@@ -49,6 +56,28 @@ class SettingsScreen extends StatelessWidget {
               subtitle: const Text('Switch between dark and light tonal surfaces'),
               value: isDarkMode,
               onChanged: onToggleDarkMode,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Material(
+            color: colorScheme.surfaceContainer,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(6),
+              bottom: Radius.circular(AppSpacing.cardRadius),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              secondary: Icon(
+                Icons.palette_rounded,
+                color: colorScheme.primary,
+              ),
+              title: const Text(
+                'Dynamic Color',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Match Material You wallpaper palette (Android 12+)'),
+              value: useDynamicColor,
+              onChanged: onToggleDynamicColor,
             ),
           ),
           const SizedBox(height: AppSpacing.xl),

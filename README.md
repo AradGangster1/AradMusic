@@ -77,7 +77,7 @@ flutter run
 ## 🛠️ Tech Stack
 
 - **Framework:** Flutter `3.50.4` · Dart `3.14.4`
-- **Design System:** Material 3 Expressive (`ColorScheme.fromSeed`, tonal surfaces)
+- **Design System:** Material 3 Expressive (`dynamic_color` + `ColorScheme.fromSeed`, tonal surfaces)
 - **Architecture:** Feature-first modular structure with immutable state models
 
 ---
